@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Paladin Tank Guide
+## Title-deDE: Tank-Guide
+## IconTexture: Interface\AddOns\TankGuide\Logo
+## Notes: Protection Paladin tank guide in game (WoW Forever): talents, single target and AoE rotation, cooldowns, leveling path as talent tree with your level highlighted, tips, stat priority, enchants and pre-raid BiS with item icons, stats, sources and check marks, talent tree with the build marked and tooltips. Command: /tankguide
+## Notes-deDE: Schutz-Paladin-Tankguide im Spiel (WoW Forever): Talente, Rotation 1 Ziel und AoE, Cooldowns, Levelpfad als Talentbaum mit deiner Stufe, Tipps, Werte-Prio, Verzauberungen und Pre-Raid BiS mit Symbolen, Werten, Fundorten und Haken, Talentbaum mit markierter Skillung und Tooltips. Befehl: /tankguide
+## Author: Goromier
+## Version: 1.0.0
+## SavedVariablesPerCharacter: TankGuideDB
+
+GuideData.lua
+TalentData.lua
+Views.lua
+TankGuide.lua
