@@ -1,6 +1,6 @@
 ------------------------------------------------------------
--- Tank-Guide / Paladin Tank Guide 1.0.0 – Goromier
--- Der Schutz-Paladin-Guide im Spiel: Fenster mit Tabs
+-- Paladin-Guide (frueher Tank-Guide) 1.1.0 – Goromier
+-- Paladin-Guides im Spiel: Schutz, Heilig, Schockadin, Vergelter – Fenster mit Tabs
 --  * Talente, Rotation, AoE, Cooldowns, Levelpfad, Tipps, Werte, Verzaubern, BiS
 --  * Levelpfad: deine aktuelle Stufe ist markiert
 --  * Pre-Raid BiS: Symbol, Werte & Fundort je Gegenstand, Haken fuer getragene Teile
@@ -9,13 +9,13 @@
 -- Befehl: /tankguide (auch /tguide)
 ------------------------------------------------------------
 local ADDON, ns = ...
-local VERSION = "1.0.0"
+local VERSION = "1.1.0"
 
 local CLIENT_DE = (GetLocale() == "deDE")
 local IS_DE = CLIENT_DE
 local function L(de, en) return IS_DE and de or en end
 function ns.IsDE() return IS_DE end
-local function AddonName() return L("Tank-Guide", "Paladin Tank Guide") end
+local function AddonName() return L("Paladin-Guide", "Paladin Guide") end
 local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffd100" .. AddonName() .. ":|r " .. msg) end
 
 local db
@@ -137,23 +137,21 @@ local function BuildWindow()
   tabBg:SetColorTexture(0, 0, 0, 0.6)
   win.tabBg = tabBg
 
+  -- NEU 1.1.0: Tab-Knoepfe werden je Spezialisierung neu belegt (verschieden viele Tabs)
   win.tabs = {}
-  for i, tab in ipairs(ns.TABS) do
-    local b = CreateFrame("Button", nil, win)
-    b:SetSize(TAB_W - 8, 30)
-    b:SetPoint("TOPLEFT", 10, -52 - (i - 1) * 34)
-    b.bg = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    b.bg:SetAllPoints()
-    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    b.text:SetPoint("LEFT", 8, 0)
-    b.text:SetJustifyH("LEFT")
-    b:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
-    b.key = tab.key
+
+  -- NEU 1.1.0: Spezialisierung waehlen (Schutz, Heilig, Schockadin, Vergelter)
+  win.specBtns = {}
+  for j, key in ipairs(ns.SPEC_ORDER) do
+    local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+    b:SetSize(100, 22)
+    b:SetPoint("TOPRIGHT", -36 - (#ns.SPEC_ORDER - j) * 104, -12)
+    b.spec = key
     b:SetScript("OnClick", function()
-      db.tab = tab.key
+      db.spec = ns.SelectSpec(key)
       UpdateWindow()
     end)
-    win.tabs[i] = b
+    win.specBtns[j] = b
   end
 
   -- Inhalt mit Bildlauf
@@ -201,10 +199,35 @@ UpdateWindow = function(keepScroll)
   win.topBar:SetShown(not db.noArt)
   win.botBar:SetShown(not db.noArt)
   win.tabBg:SetColorTexture(0, 0, 0, db.noArt and 0.35 or 0.6)
-  win.title:SetText(AddonName() .. L(" – Schutz-Paladin", " – Protection Paladin"))
+  local spec = ns.SPECS[ns.SPEC] or ns.SPECS.tank
+  win.title:SetText(AddonName() .. " – " .. L(spec.titleDe, spec.titleEn))
+  for _, b in ipairs(win.specBtns) do
+    local sp = ns.SPECS[b.spec]
+    b:SetText(L(sp.de, sp.en))
+    if b.spec == ns.SPEC then b:LockHighlight() else b:UnlockHighlight() end
+  end
+  for i = #win.tabs + 1, #ns.TABS do
+    local b = CreateFrame("Button", nil, win)
+    b:SetSize(TAB_W - 8, 30)
+    b:SetPoint("TOPLEFT", 10, -52 - (i - 1) * 34)
+    b.bg = b:CreateTexture(nil, "BACKGROUND", nil, 2)
+    b.bg:SetAllPoints()
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("LEFT", 8, 0)
+    b.text:SetJustifyH("LEFT")
+    b:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
+    b:SetScript("OnClick", function(self)
+      db.tab = self.key
+      UpdateWindow()
+    end)
+    win.tabs[i] = b
+  end
   local cur
   for i, b in ipairs(win.tabs) do
     local tab = ns.TABS[i]
+    b:SetShown(tab ~= nil)
+    if not tab then break end
+    b.key = tab.key
     b.text:SetText(L(tab.de, tab.en))
     if tab.key == db.tab then
       cur = tab
@@ -215,6 +238,8 @@ UpdateWindow = function(keepScroll)
       b.text:SetTextColor(1, 0.82, 0)
     end
   end
+  -- Hide uebrige Tabs (break oben ueberspringt sie)
+  for i = #ns.TABS + 1, #win.tabs do win.tabs[i]:Hide() end
   cur = cur or ns.TABS[1]
   for key, view in pairs(ns.VIEWS) do
     if key ~= cur.key then view.Hide() end
@@ -238,11 +263,12 @@ UpdateWindow = function(keepScroll)
   for _, b in ipairs(win.langBtns) do
     if b.lang == db.lang then b:LockHighlight() else b:UnlockHighlight() end
   end
-  win.foot:SetText(L("Quelle: Wowhead, Patch 1.60.1 · ", "Source: Wowhead, patch 1.60.1 · ") .. VERSION)
+  win.foot:SetText(L(spec.sourceDe, spec.sourceEn) .. " · " .. VERSION)
 end
 
-local function Toggle(tabKey)
+local function Toggle(tabKey, specKey)
   if not db then return end
+  if specKey then db.spec = ns.SelectSpec(specKey) end
   if not win then BuildWindow() end
   if tabKey then
     db.tab = tabKey
@@ -251,7 +277,15 @@ local function Toggle(tabKey)
   end
   if win:IsShown() then win:Hide() else win:Show() end
 end
-function TankGuide_Toggle(tabKey) Toggle(tabKey) end
+function TankGuide_Toggle(tabKey, specKey) Toggle(tabKey, specKey) end
+-- NEU 1.1.0: Guide einer Spezialisierung oeffnen ("tank", "holy", "shock", "ret")
+function TankGuide_Open(specKey, tabKey)
+  if not db then return end
+  db.spec = ns.SelectSpec(specKey)
+  if not win then BuildWindow() end
+  if tabKey then db.tab = tabKey end
+  if win:IsShown() then UpdateWindow() else win:Show() end
+end
 function ns.RefreshView() UpdateWindow(true) end
 
 BINDING_HEADER_TANKGUIDE = AddonName()
@@ -322,7 +356,16 @@ local function CreateMinimapButton()
   PlaceMinimapButton()
 end
 
+-- NEU 1.0.1: Mit "Addon Schmiede: Paladin" gibt es nur noch dessen Minimap-Knopf
+local function ForgeOwnsMinimap()
+  return PaladinForge and PaladinForge.minimap and true or false
+end
+
 local function UpdateMinimapButton()
+  if ForgeOwnsMinimap() then
+    if mmBtn then mmBtn:Hide() end
+    return
+  end
   if db.hideMinimap then
     if mmBtn then mmBtn:Hide() end
   else
@@ -345,6 +388,13 @@ end
 ------------------------------------------------------------
 -- Befehle
 ------------------------------------------------------------
+local SPEC_ALIAS = {
+  tank = "tank", schutz = "tank", prot = "tank", protection = "tank",
+  heilig = "holy", holy = "holy", heal = "holy", heilen = "holy", heiler = "holy",
+  schock = "shock", shock = "shock", schockadin = "shock", shockadin = "shock",
+  vergelter = "ret", ret = "ret", retribution = "ret", vergeltung = "ret",
+}
+
 local ALIAS = {
   talente = "talente", talents = "talente", rotation = "rotation", aoe = "aoe",
   cooldowns = "cooldowns", cd = "cooldowns", level = "level", levelpfad = "level",
@@ -358,6 +408,7 @@ SlashCmdList.TANKGUIDE = function(msg)
   local cmd = strsplit(" ", ((msg or ""):lower():gsub("^%s+", "")))
   if cmd == "hilfe" or cmd == "help" then
     Print("/tankguide  – " .. L("Fenster öffnen/schließen", "open/close window"))
+    Print("/tankguide schutz | heilig | schock | vergelter  – " .. L("Guide wählen", "choose guide"))
     Print("/tankguide talente | rotation | aoe | cooldowns | level | tipps | werte | verzaubern | bis")
     Print("/tankguide reset  – " .. L("Fensterposition zurücksetzen", "reset window position"))
     Print("/tankguide minimap  – " .. L("Minimap-Knopf an/aus", "minimap button on/off") .. " · /tankguide minimap reset")
@@ -367,6 +418,9 @@ SlashCmdList.TANKGUIDE = function(msg)
     db.noArt = not db.noArt
     Print(L("Hintergrundbild ", "Background image ") .. (db.noArt and L("aus", "off") or L("an", "on")))
     if win then UpdateWindow(true) end
+  elseif cmd == "minimap" and ForgeOwnsMinimap() then
+    Print(L("Den Guide öffnest du über den Minimap-Knopf von Addon Schmiede: Paladin (Rechtsklick). An/aus: /paladin minimap",
+            "Open the guide with the Paladin Forge minimap button (right click). On/off: /paladin minimap"))
   elseif cmd == "minimap" then
     local arg = select(2, strsplit(" ", (msg or ""):lower()))
     if arg == "reset" then
@@ -387,6 +441,8 @@ SlashCmdList.TANKGUIDE = function(msg)
     db.point = nil
     if win then win:ClearAllPoints(); win:SetPoint("CENTER", UIParent, "CENTER", 0, 40) end
     Print(L("Position zurückgesetzt.", "Position reset."))
+  elseif SPEC_ALIAS[cmd] then
+    TankGuide_Open(SPEC_ALIAS[cmd])
   elseif ALIAS[cmd] then
     Toggle(ALIAS[cmd])
   else
@@ -406,6 +462,7 @@ ev:SetScript("OnEvent", function(self, event)
     if db.lang ~= "de" and db.lang ~= "en" then db.lang = "auto" end
     IS_DE = (db.lang == "de") or (db.lang == "auto" and CLIENT_DE)
     db.tab = db.tab or "rotation"
+    db.spec = ns.SelectSpec(db.spec or "tank")
     UpdateMinimapButton()
     BINDING_HEADER_TANKGUIDE = AddonName()
     BINDING_NAME_TANKGUIDE_TOGGLE = L("Guide öffnen/schließen", "Open/close guide")

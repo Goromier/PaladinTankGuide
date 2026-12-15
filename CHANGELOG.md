@@ -1,4 +1,14 @@
-# Tank-Guide / Paladin Tank Guide – Changelog
+# Paladin-Guide / Paladin Guide (früher Tank-Guide) – Changelog
+
+## 1.1.0 (13.12.2026)
+- **Neu: Paladin-Guide statt nur Tank-Guide.** Oben im Fenster wählst du Schutz, Heilig, Schockadin oder Vergelter.
+  - Heilig 31/7/13, Schockadin 23/0/28, Vergelter 12/8/31 (Entfesselter Zorn) – je Talentbaum mit markierter Skillung, Rotation/Heilen, Cooldowns, Levelpfad, Werte-Prio, Buffs und Pre-Raid BiS mit Item-IDs.
+  - Quellen: Wowhead, Method.gg, Timesaver.gg, Conquestcapped (Patch 1.60.1).
+- `/tankguide heilig | schock | vergelter | schutz` öffnet den passenden Guide; die Auswahl wird gemerkt.
+- Neuer Name in der AddOn-Liste: „Paladin-Guide“ (Ordner bleibt `TankGuide`, Einstellungen bleiben erhalten).
+
+## 1.0.1 (13.12.2026)
+- Läuft „Addon Schmiede: Paladin“, nutzt der Tank-Guide dessen Minimap-Knopf (Rechtsklick > Tank-Guide) und zeigt keinen eigenen mehr. Ohne das Kern-Addon bleibt alles wie bisher.
 
 ## 1.0.0 (13.12.2026)
 Erste offizielle Version. Enthält alles aus 0.1.0 bis 0.2.4:

@@ -199,8 +199,10 @@ end
 
 local function UpdateItemView()
   local v = itemView
-  v.head:SetText("|cff80c0ff" .. L("Empfohlenes Set laut Wowhead (Patch 1.60.1). Maus auf das Symbol: alle Werte.",
-                                    "Recommended set from Wowhead (patch 1.60.1). Hover the icon for all stats.") .. "|r")
+  local spec = ns.SPECS and ns.SPECS[ns.SPEC or "tank"]
+  v.head:SetText("|cff80c0ff" .. (spec and L(spec.bisHeadDe, spec.bisHeadEn) or
+    L("Empfohlenes Set laut Wowhead (Patch 1.60.1). Maus auf das Symbol: alle Werte.",
+      "Recommended set from Wowhead (patch 1.60.1). Hover the icon for all stats.")) .. "|r")
   local y = -(v.head:GetStringHeight() + 12)
   local have, pending = 0, false
   for _, row in ipairs(v.rows) do
@@ -802,15 +804,20 @@ end
 ------------------------------------------------------------
 ns.VIEWS = {}
 
+-- NEU 1.1.0: eine Gegenstandsliste je Spezialisierung
+local itemViews = {}
 ns.VIEWS.bis = {
   Show = function(parent, width)
-    if not itemView then itemView = BuildItemView(parent, width) end
+    local key = ns.SPEC or "tank"
+    for k, v in pairs(itemViews) do if k ~= key then v:Hide() end end
+    if not itemViews[key] then itemViews[key] = BuildItemView(parent, width) end
+    itemView = itemViews[key]
     itemView:ClearAllPoints()
     itemView:SetPoint("TOPLEFT", 0, 0)
     itemView:Show()
     return UpdateItemView()
   end,
-  Hide = function() if itemView then itemView:Hide() end end,
+  Hide = function() for _, v in pairs(itemViews) do v:Hide() end end,
 }
 
 local talentView, levelView
